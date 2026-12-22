@@ -13,6 +13,7 @@ import { FaqsPage } from './pages/FaqsPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { AdminPage } from './pages/AdminPage';
 import { TeamPage } from './pages/TeamPage';
+import { LoginPage } from './pages/LoginPage';
 import { Footer } from './components/Footer';
 
 const SpaceFlightBackground = lazy(() =>
@@ -47,9 +48,19 @@ const isTeamRoute = () => {
   );
 };
 
+const isLoginRoute = () => {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.location.pathname.startsWith('/login') ||
+    window.location.hash.startsWith('#/login') ||
+    new URLSearchParams(window.location.search).get('login') === '1'
+  );
+};
+
 export const App: React.FC = () => {
   const [isAdmin, setIsAdmin] = useState<boolean>(() => isAdminRoute());
   const [isTeam, setIsTeam] = useState<boolean>(() => isTeamRoute());
+  const [isLogin, setIsLogin] = useState<boolean>(() => isLoginRoute());
   const [activeView, setActiveView] = useState<AppView>('home');
   const [activeSection, setActiveSection] = useState<string>('home');
   const [pendingSection, setPendingSection] = useState<string | null>(null);
@@ -58,6 +69,7 @@ export const App: React.FC = () => {
     const onPopState = () => {
       setIsAdmin(isAdminRoute());
       setIsTeam(isTeamRoute());
+      setIsLogin(isLoginRoute());
     };
     window.addEventListener('popstate', onPopState);
     window.addEventListener('hashchange', onPopState);
@@ -71,6 +83,23 @@ export const App: React.FC = () => {
     window.history.pushState({}, '', '/');
     setIsAdmin(false);
     setIsTeam(false);
+    setIsLogin(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleOpenLogin = useCallback(() => {
+    window.history.pushState({}, '', '/login');
+    setIsAdmin(false);
+    setIsTeam(false);
+    setIsLogin(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleLoginSuccess = useCallback(() => {
+    window.history.pushState({}, '', '/team/details');
+    setIsLogin(false);
+    setIsAdmin(false);
+    setIsTeam(true);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
@@ -182,6 +211,18 @@ export const App: React.FC = () => {
     );
   }
 
+  if (isLogin) {
+    return (
+      <>
+        <CustomCursor />
+        <Suspense fallback={null}>
+          <SpaceFlightBackground />
+        </Suspense>
+        <LoginPage onBackHome={handleOpenStudentPortal} onLoginSuccess={handleLoginSuccess} />
+      </>
+    );
+  }
+
   if (isTeam) {
     return (
       <>
@@ -189,7 +230,7 @@ export const App: React.FC = () => {
         <Suspense fallback={null}>
           <SpaceFlightBackground />
         </Suspense>
-        <TeamPage onOpenHome={handleOpenStudentPortal} />
+        <TeamPage onOpenHome={handleOpenStudentPortal} onRequireLogin={handleOpenLogin} />
       </>
     );
   }
@@ -204,7 +245,7 @@ export const App: React.FC = () => {
         activeView={activeView}
         activeSection={activeSection}
         onNavigateHome={handleNavigateHome}
-        onOpenRegister={handleOpenRegister}
+        onOpenRegister={handleOpenLogin}
         onOpenFaqs={handleOpenFaqs}
         onOpenTimeline={handleOpenTimeline}
       />

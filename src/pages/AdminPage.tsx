@@ -261,13 +261,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onOpenStudentPortal }) => 
   const [uTeamCount, setUTeamCount] = useState<number>(4);
   const [uLeadName, setULeadName] = useState('');
   const [uMember2, setUMember2] = useState('');
+  const [uMember2Email, setUMember2Email] = useState('');
+  const [uMember2Phone, setUMember2Phone] = useState('');
   const [uMember3, setUMember3] = useState('');
+  const [uMember3Email, setUMember3Email] = useState('');
+  const [uMember3Phone, setUMember3Phone] = useState('');
   const [uMember4, setUMember4] = useState('');
+  const [uMember4Email, setUMember4Email] = useState('');
+  const [uMember4Phone, setUMember4Phone] = useState('');
   const [uRoom, setURoom] = useState('Room 301 (Stark Wing A)');
   const [uDesk, setUDesk] = useState('');
   const [uEmail, setUEmail] = useState('');
   const [uPhone, setUPhone] = useState('');
-  const [uRole, setURole] = useState<UserRole>('Team Lead');
   const [uAllowedPages, setUAllowedPages] = useState<PagePermission[]>([...AVAILABLE_PAGES]);
 
   // --- Announcements Handlers ---
@@ -515,10 +520,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onOpenStudentPortal }) => 
     if (!uTeamName.trim() || !uLeadName.trim()) return;
     soundEngine.playReactorActivation();
 
-    const remainingPool = [uMember2, uMember3, uMember4]
-      .slice(0, Math.max(0, uTeamCount - 1))
-      .map((m) => m.trim())
-      .filter(Boolean);
+    const memberSlots = [
+      { name: uMember2.trim(), email: uMember2Email.trim().toLowerCase() },
+      { name: uMember3.trim(), email: uMember3Email.trim().toLowerCase() },
+      { name: uMember4.trim(), email: uMember4Email.trim().toLowerCase() },
+    ].slice(0, Math.max(0, uTeamCount - 1));
+
+    const remainingPool = memberSlots.map((m) => m.name).filter(Boolean);
+    const remainingEmails = memberSlots.map((m) => m.email).filter(Boolean);
 
     const newUser: AdminUser = {
       id: `usr-${Date.now()}`,
@@ -527,14 +536,15 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onOpenStudentPortal }) => 
       teamCount: uTeamCount,
       leadName: uLeadName.trim(),
       memberNames: remainingPool,
+      memberEmails: remainingEmails,
       room: uRoom.trim() || 'Room 301',
       desk: uDesk.trim().toUpperCase() || `Desk ${users.length + 1}`,
       seatStatus: 'Assigned',
       track: 'Agentic AI',
       name: uLeadName.trim(),
-      email: uEmail.trim() || 'team@viit.ac.in',
+      email: uEmail.trim().toLowerCase() || 'lead@gmail.com',
       phone: uPhone.trim() || '-',
-      role: uRole,
+      role: 'Team Lead',
       allowedPages: uAllowedPages,
       accessEnabled: true,
       createdAt: new Date().toISOString(),
@@ -550,8 +560,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onOpenStudentPortal }) => 
     setUTeamName('');
     setULeadName('');
     setUMember2('');
+    setUMember2Email('');
+    setUMember2Phone('');
     setUMember3('');
+    setUMember3Email('');
+    setUMember3Phone('');
     setUMember4('');
+    setUMember4Email('');
+    setUMember4Phone('');
     setUDesk('');
     setUEmail('');
     setUPhone('');
@@ -2045,70 +2061,124 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onOpenStudentPortal }) => 
                     <span>MANUAL TEAM, SEATING &amp; ACCESS ENTRY</span>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.7rem' }}>
-                    <div>
-                      <label style={labelStyle}>Team Code</label>
-                      <input style={inputStyle} value={uTeamCode} onChange={(e) => setUTeamCode(e.target.value)} placeholder="AG-108" />
+                  {/* STEP 1: TEAM IDENTITY */}
+                  <div style={{ padding: '0.85rem', background: 'rgba(8, 16, 36, 0.55)', border: '1px solid rgba(56, 189, 248, 0.22)', borderRadius: '10px' }}>
+                    <div className="font-mono" style={{ fontSize: '0.64rem', color: '#38BDF8', fontWeight: 800, letterSpacing: '0.12em', marginBottom: '0.6rem' }}>
+                      01 // TEAM DETAILS
                     </div>
-                    <div>
-                      <label style={labelStyle}>Team Name *</label>
-                      <input style={inputStyle} required value={uTeamName} onChange={(e) => setUTeamName(e.target.value)} placeholder="Avengers AI" />
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem' }}>
+                      <div>
+                        <label style={labelStyle}>Team Code</label>
+                        <input style={inputStyle} value={uTeamCode} onChange={(e) => setUTeamCode(e.target.value)} placeholder="AG-108" />
+                      </div>
+                      <div>
+                        <label style={labelStyle}>Team Name *</label>
+                        <input style={inputStyle} required value={uTeamName} onChange={(e) => setUTeamName(e.target.value)} placeholder="Avengers AI" />
+                      </div>
+                      <div>
+                        <label style={labelStyle}>Team Count (2–4)</label>
+                        <select style={inputStyle} value={uTeamCount} onChange={(e) => setUTeamCount(Number(e.target.value))}>
+                          <option value={2}>2 Members (Lead + 1)</option>
+                          <option value={3}>3 Members (Lead + 2)</option>
+                          <option value={4}>4 Members (Lead + 3)</option>
+                        </select>
+                      </div>
                     </div>
-                    <div>
-                      <label style={labelStyle}>Team Count (2–4)</label>
-                      <select style={inputStyle} value={uTeamCount} onChange={(e) => setUTeamCount(Number(e.target.value))}>
-                        <option value={2}>2 Members (Lead + 1)</option>
-                        <option value={3}>3 Members (Lead + 2)</option>
-                        <option value={4}>4 Members (Lead + 3)</option>
-                      </select>
+                  </div>
+
+                  {/* STEP 2: TEAM LEAD DETAILS */}
+                  <div style={{ padding: '0.85rem', background: 'rgba(8, 16, 36, 0.55)', border: '1px solid rgba(74, 222, 128, 0.28)', borderRadius: '10px' }}>
+                    <div className="font-mono" style={{ fontSize: '0.64rem', color: '#4ADE80', fontWeight: 800, letterSpacing: '0.12em', marginBottom: '0.6rem' }}>
+                      02 // TEAM LEAD DETAILS (GMAIL REQUIRED FOR SUBMISSION ACCESS)
                     </div>
-                    <div>
-                      <label style={labelStyle}>Team Lead Name *</label>
-                      <input style={inputStyle} required value={uLeadName} onChange={(e) => setULeadName(e.target.value)} placeholder="Lead Full Name" />
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '0.75rem' }}>
+                      <div>
+                        <label style={labelStyle}>Team Lead Name *</label>
+                        <input style={inputStyle} required value={uLeadName} onChange={(e) => setULeadName(e.target.value)} placeholder="Lead Full Name" />
+                      </div>
+                      <div>
+                        <label style={labelStyle}>Team Lead Gmail *</label>
+                        <input style={inputStyle} required type="email" value={uEmail} onChange={(e) => setUEmail(e.target.value)} placeholder="lead@gmail.com" />
+                      </div>
+                      <div>
+                        <label style={labelStyle}>Team Lead Phone</label>
+                        <input style={inputStyle} value={uPhone} onChange={(e) => setUPhone(e.target.value)} placeholder="9876543210" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* STEP 3: REMAINING TEAM MEMBERS DETAILS */}
+                  <div style={{ padding: '0.85rem', background: 'rgba(8, 16, 36, 0.55)', border: '1px solid rgba(250, 204, 21, 0.25)', borderRadius: '10px', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                    <div className="font-mono" style={{ fontSize: '0.64rem', color: '#FACC15', fontWeight: 800, letterSpacing: '0.12em' }}>
+                      03 // REMAINING TEAM MEMBERS ({remainingMemberSlots} MEMBER{remainingMemberSlots > 1 ? 'S' : ''})
                     </div>
 
                     {remainingMemberSlots >= 1 && (
-                      <div>
-                        <label style={labelStyle}>Member 2 Name</label>
-                        <input style={inputStyle} value={uMember2} onChange={(e) => setUMember2(e.target.value)} placeholder="Member 2" />
-                      </div>
-                    )}
-                    {remainingMemberSlots >= 2 && (
-                      <div>
-                        <label style={labelStyle}>Member 3 Name</label>
-                        <input style={inputStyle} value={uMember3} onChange={(e) => setUMember3(e.target.value)} placeholder="Member 3" />
-                      </div>
-                    )}
-                    {remainingMemberSlots >= 3 && (
-                      <div>
-                        <label style={labelStyle}>Member 4 Name</label>
-                        <input style={inputStyle} value={uMember4} onChange={(e) => setUMember4(e.target.value)} placeholder="Member 4" />
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.7rem' }}>
+                        <div>
+                          <label style={labelStyle}>Member 2 Name</label>
+                          <input style={inputStyle} value={uMember2} onChange={(e) => setUMember2(e.target.value)} placeholder="Member 2 Name" />
+                        </div>
+                        <div>
+                          <label style={labelStyle}>Member 2 Gmail</label>
+                          <input style={inputStyle} type="email" value={uMember2Email} onChange={(e) => setUMember2Email(e.target.value)} placeholder="member2@gmail.com" />
+                        </div>
+                        <div>
+                          <label style={labelStyle}>Member 2 Phone</label>
+                          <input style={inputStyle} value={uMember2Phone} onChange={(e) => setUMember2Phone(e.target.value)} placeholder="9876543211" />
+                        </div>
                       </div>
                     )}
 
-                    <div>
-                      <label style={labelStyle}>Assigned Room *</label>
-                      <input style={inputStyle} required value={uRoom} onChange={(e) => setURoom(e.target.value)} placeholder="Room 301 (Stark Wing A)" />
+                    {remainingMemberSlots >= 2 && (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.7rem' }}>
+                        <div>
+                          <label style={labelStyle}>Member 3 Name</label>
+                          <input style={inputStyle} value={uMember3} onChange={(e) => setUMember3(e.target.value)} placeholder="Member 3 Name" />
+                        </div>
+                        <div>
+                          <label style={labelStyle}>Member 3 Gmail</label>
+                          <input style={inputStyle} type="email" value={uMember3Email} onChange={(e) => setUMember3Email(e.target.value)} placeholder="member3@gmail.com" />
+                        </div>
+                        <div>
+                          <label style={labelStyle}>Member 3 Phone</label>
+                          <input style={inputStyle} value={uMember3Phone} onChange={(e) => setUMember3Phone(e.target.value)} placeholder="9876543212" />
+                        </div>
+                      </div>
+                    )}
+
+                    {remainingMemberSlots >= 3 && (
+                      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.7rem' }}>
+                        <div>
+                          <label style={labelStyle}>Member 4 Name</label>
+                          <input style={inputStyle} value={uMember4} onChange={(e) => setUMember4(e.target.value)} placeholder="Member 4 Name" />
+                        </div>
+                        <div>
+                          <label style={labelStyle}>Member 4 Gmail</label>
+                          <input style={inputStyle} type="email" value={uMember4Email} onChange={(e) => setUMember4Email(e.target.value)} placeholder="member4@gmail.com" />
+                        </div>
+                        <div>
+                          <label style={labelStyle}>Member 4 Phone</label>
+                          <input style={inputStyle} value={uMember4Phone} onChange={(e) => setUMember4Phone(e.target.value)} placeholder="9876543213" />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* STEP 4: ASSIGNED ROOM & DESK */}
+                  <div style={{ padding: '0.85rem', background: 'rgba(8, 16, 36, 0.55)', border: '1px solid rgba(192, 132, 252, 0.28)', borderRadius: '10px' }}>
+                    <div className="font-mono" style={{ fontSize: '0.64rem', color: '#C084FC', fontWeight: 800, letterSpacing: '0.12em', marginBottom: '0.6rem' }}>
+                      04 // ASSIGNED ROOM &amp; DESK
                     </div>
-                    <div>
-                      <label style={labelStyle}>Assigned Desk *</label>
-                      <input style={inputStyle} required value={uDesk} onChange={(e) => setUDesk(e.target.value)} placeholder="Desk A-08" />
-                    </div>
-                    <div>
-                      <label style={labelStyle}>Email</label>
-                      <input style={inputStyle} type="email" value={uEmail} onChange={(e) => setUEmail(e.target.value)} placeholder="lead@viit.ac.in" />
-                    </div>
-                    <div>
-                      <label style={labelStyle}>Phone</label>
-                      <input style={inputStyle} value={uPhone} onChange={(e) => setUPhone(e.target.value)} placeholder="9876543210" />
-                    </div>
-                    <div>
-                      <label style={labelStyle}>Role</label>
-                      <select style={inputStyle} value={uRole} onChange={(e) => setURole(e.target.value as UserRole)}>
-                        <option value="Team Lead">Team Lead</option>
-                        <option value="Member">Member</option>
-                        <option value="Coordinator">Coordinator</option>
-                      </select>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '0.75rem' }}>
+                      <div>
+                        <label style={labelStyle}>Assigned Room *</label>
+                        <input style={inputStyle} required value={uRoom} onChange={(e) => setURoom(e.target.value)} placeholder="Room 301 (Stark Wing A)" />
+                      </div>
+                      <div>
+                        <label style={labelStyle}>Assigned Desk *</label>
+                        <input style={inputStyle} required value={uDesk} onChange={(e) => setUDesk(e.target.value)} placeholder="Desk A-08" />
+                      </div>
                     </div>
                   </div>
 

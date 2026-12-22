@@ -106,6 +106,7 @@ export interface AdminUser {
   teamCount: number;
   leadName: string;
   memberNames: string[];
+  memberEmails?: string[];
   room: string;
   desk: string;
   seatStatus: SeatStatus;
@@ -304,12 +305,13 @@ const DEFAULT_STATE: AgentronLiveState = {
       teamCount: 4,
       leadName: 'Aarav Sharma',
       memberNames: ['Riya Mehta', 'Karthik Rao', 'Ananya Das'],
+      memberEmails: ['riya.mehta@gmail.com', 'karthik.rao@gmail.com', 'ananya.das@gmail.com'],
       room: 'Room 301 (Stark Wing A)',
       desk: 'Desk A-01',
       seatStatus: 'Checked-In',
       track: 'Autonomous Tool-Use Agents',
       name: 'Aarav Sharma',
-      email: 'aarav.sharma@viit.ac.in',
+      email: 'aarav.sharma@gmail.com',
       phone: '9876543210',
       role: 'Team Lead',
       allowedPages: ['Announcements', 'Problem Statements', 'Team Seating', 'Submission Portal', 'Query Desk'],
@@ -323,12 +325,13 @@ const DEFAULT_STATE: AgentronLiveState = {
       teamCount: 3,
       leadName: 'Priya Nair',
       memberNames: ['Vikram Joshi', 'Meera Iyer'],
+      memberEmails: ['vikram.joshi@gmail.com', 'meera.iyer@gmail.com'],
       room: 'Room 302 (Gamma Bay B)',
       desk: 'Desk B-04',
       seatStatus: 'Assigned',
       track: 'Distributed Multi-Agent Compute',
       name: 'Priya Nair',
-      email: 'priya.nair@viit.ac.in',
+      email: 'priya.nair@gmail.com',
       phone: '9876543211',
       role: 'Team Lead',
       allowedPages: ['Announcements', 'Problem Statements', 'Submission Portal', 'Query Desk'],
@@ -354,6 +357,7 @@ function normalizeUser(raw: Partial<AdminUser>, idx: number): AdminUser {
     teamCount: typeof raw.teamCount === 'number' && raw.teamCount >= 1 ? raw.teamCount : 4,
     leadName: lead,
     memberNames: Array.isArray(raw.memberNames) ? raw.memberNames : [],
+    memberEmails: Array.isArray(raw.memberEmails) ? raw.memberEmails : [],
     room: raw.room || 'Room 301',
     desk: raw.desk || `Desk ${idx + 1}`,
     seatStatus: raw.seatStatus || 'Assigned',

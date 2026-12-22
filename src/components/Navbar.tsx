@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
-import { Plus, UserPlus } from 'lucide-react';
+import { LogIn, Plus } from 'lucide-react';
 import { AgentronLogo } from './AgentronLogo';
 import { soundEngine } from '../utils/soundEngine';
 
@@ -417,8 +417,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 willChange: 'transform, opacity',
               }}
             >
-              <UserPlus size={14} />
-              <span>Register</span>
+              <LogIn size={14} />
+              <span>Login</span>
             </button>
 
             <button
@@ -619,8 +619,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onMouseEnter={() => soundEngine.playUiHover()}
                   className="agentron-menu-register"
                 >
-                  <UserPlus size={18} strokeWidth={2.4} />
-                  <span>REGISTER NOW</span>
+                  <LogIn size={18} strokeWidth={2.4} />
+                  <span>LOGIN</span>
                 </button>
               </div>
             </div>

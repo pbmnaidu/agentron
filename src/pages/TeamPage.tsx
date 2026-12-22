@@ -17,7 +17,6 @@ import {
   MessageSquare,
   Plus,
   Send,
-  Shield,
   Sparkles,
   Users,
 } from 'lucide-react';
@@ -35,6 +34,7 @@ type TeamTab = 'details' | 'announcements' | 'problems' | 'submissions' | 'queri
 
 interface TeamPageProps {
   onOpenHome: () => void;
+  onRequireLogin: () => void;
 }
 
 const TEAM_TABS: { id: TeamTab; path: string; num: string; label: string }[] = [
@@ -96,7 +96,7 @@ const inputStyle: React.CSSProperties = {
   outline: 'none',
 };
 
-export const TeamPage: React.FC<TeamPageProps> = ({ onOpenHome }) => {
+export const TeamPage: React.FC<TeamPageProps> = ({ onOpenHome, onRequireLogin }) => {
   const {
     users,
     announcements,
@@ -114,8 +114,14 @@ export const TeamPage: React.FC<TeamPageProps> = ({ onOpenHome }) => {
     if (typeof window === 'undefined') return '';
     return window.sessionStorage.getItem('agentron_active_team_id') || '';
   });
-  const [teamCodeInput, setTeamCodeInput] = useState('');
-  const [loginError, setLoginError] = useState<string | null>(null);
+  const [userEmail] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return window.sessionStorage.getItem('agentron_active_user_email') || '';
+  });
+  const [userRole] = useState<string>(() => {
+    if (typeof window === 'undefined') return '';
+    return window.sessionStorage.getItem('agentron_active_user_role') || '';
+  });
   const [activeTab, setActiveTab] = useState<TeamTab>(() => getTeamTabFromUrl());
   const [openPdfId, setOpenPdfId] = useState<string | null>(null);
 
@@ -150,6 +156,27 @@ export const TeamPage: React.FC<TeamPageProps> = ({ onOpenHome }) => {
     () => users.find((u) => u.id === selectedTeamId) ?? users.find((u) => u.teamCode.toLowerCase() === selectedTeamId.toLowerCase()),
     [users, selectedTeamId]
   );
+
+  const isTeamLead = useMemo(() => {
+    if (!activeTeam) return false;
+    if (userEmail && activeTeam.email.trim().toLowerCase() === userEmail.trim().toLowerCase()) return true;
+    return userRole === 'Team Lead';
+  }, [activeTeam, userEmail, userRole]);
+
+  useEffect(() => {
+    if (!activeTeam) {
+      onRequireLogin();
+    }
+  }, [activeTeam, onRequireLogin]);
+
+  const handleLogout = () => {
+    soundEngine.playUiClick();
+    window.sessionStorage.removeItem('agentron_active_team_id');
+    window.sessionStorage.removeItem('agentron_active_user_email');
+    window.sessionStorage.removeItem('agentron_active_user_role');
+    setSelectedTeamId('');
+    onRequireLogin();
+  };
 
   useEffect(() => {
     const dur = 0.3;
@@ -220,26 +247,6 @@ export const TeamPage: React.FC<TeamPageProps> = ({ onOpenHome }) => {
     }
     closeMenu();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const handleSelectTeam = (team: AdminUser) => {
-    soundEngine.playReactorActivation();
-    setSelectedTeamId(team.id);
-    window.sessionStorage.setItem('agentron_active_team_id', team.id);
-    setLoginError(null);
-  };
-
-  const handleTeamCodeLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = teamCodeInput.trim().toLowerCase();
-    const found = users.find(
-      (u) => u.teamCode.toLowerCase() === q || u.teamName.toLowerCase() === q
-    );
-    if (!found) {
-      setLoginError('Team not found. Please check your Team Code or select your squad below.');
-      return;
-    }
-    handleSelectTeam(found);
   };
 
   const publishedAnnouncements = useMemo(
@@ -438,25 +445,27 @@ export const TeamPage: React.FC<TeamPageProps> = ({ onOpenHome }) => {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             {activeTeam && (
+              <span className="font-mono" style={{ fontSize: '0.68rem', color: isTeamLead ? '#4ADE80' : '#7DD3FC', fontWeight: 700 }}>
+                {isTeamLead ? 'TEAM LEAD' : 'MEMBER'} • {userEmail || activeTeam.email}
+              </span>
+            )}
+            {activeTeam && (
               <button
                 type="button"
-                onClick={() => {
-                  setSelectedTeamId('');
-                  window.sessionStorage.removeItem('agentron_active_team_id');
-                }}
+                onClick={handleLogout}
                 className="font-mono"
                 style={{
                   padding: '0.42rem 0.78rem',
                   borderRadius: '8px',
-                  background: 'rgba(250, 204, 21, 0.15)',
-                  border: '1px solid rgba(250, 204, 21, 0.45)',
-                  color: '#FACC15',
+                  background: 'rgba(239, 68, 68, 0.16)',
+                  border: '1px solid rgba(239, 68, 68, 0.45)',
+                  color: '#FCA5A5',
                   fontSize: '0.68rem',
                   fontWeight: 700,
                   cursor: 'pointer',
                 }}
               >
-                SWITCH TEAM
+                LOGOUT
               </button>
             )}
 
@@ -522,7 +531,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({ onOpenHome }) => {
           <nav ref={panelRef} aria-label="Team Module Navigation" className="team-menu-panel" style={{ zIndex: 5 }}>
             <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', height: '100%', padding: '5.5rem 2rem 1.75rem 2.4rem', overflowY: 'auto' }}>
               <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
-                {TEAM_TABS.map((tab, idx) => (
+                {TEAM_TABS.filter((tab) => isTeamLead || tab.id !== 'submissions').map((tab, idx) => (
                   <li key={tab.id} style={{ overflow: 'hidden', padding: '0.25rem 0.4rem 0.2rem 0.15rem' }}>
                     <span
                       ref={(el) => {
@@ -566,93 +575,7 @@ export const TeamPage: React.FC<TeamPageProps> = ({ onOpenHome }) => {
       )}
 
       <div className="container" style={{ marginTop: '1.75rem', paddingBottom: '4rem', flex: 1 }}>
-        {/* TEAM SELECTION GATE */}
-        {!activeTeam ? (
-          <div style={{ maxWidth: '760px', marginInline: 'auto', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-            <div style={{ textAlign: 'center' }}>
-              <div className="section-eyebrow" style={{ marginBottom: '0.65rem' }}>
-                <Shield size={13} color="#38BDF8" />
-                <span>SQUAD AUTHENTICATION</span>
-              </div>
-              <h1 className="font-display metallic-text" style={{ fontSize: 'clamp(1.6rem, 3vw, 2.3rem)', fontWeight: 900 }}>
-                ENTER YOUR <span className="gold-text">TEAM PORTAL</span>
-              </h1>
-              <p style={{ color: '#CBD5E1', fontSize: '0.92rem', marginTop: '0.35rem' }}>
-                Enter your Team Code or Team Name (as registered in the Admin Panel) to view your squad, room/seat, announcements, problem statements, and submissions.
-              </p>
-            </div>
-
-            <form
-              onSubmit={handleTeamCodeLogin}
-              style={{
-                padding: '1.35rem',
-                background: 'rgba(12, 24, 52, 0.9)',
-                border: '1px solid rgba(56, 189, 248, 0.45)',
-                clipPath: 'polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px)',
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '0.75rem',
-              }}
-            >
-              <input
-                style={{ ...inputStyle, flex: '1 1 240px' }}
-                value={teamCodeInput}
-                onChange={(e) => setTeamCodeInput(e.target.value)}
-                placeholder="Enter Team Code (e.g. AG-101) or Team Name..."
-              />
-              <button
-                type="submit"
-                className="font-mono"
-                style={{
-                  padding: '0.65rem 1.25rem',
-                  background: '#38BDF8',
-                  color: '#05070B',
-                  border: 'none',
-                  borderRadius: '8px',
-                  fontWeight: 800,
-                  fontSize: '0.78rem',
-                  cursor: 'pointer',
-                }}
-              >
-                OPEN TEAM PORTAL
-              </button>
-            </form>
-
-            {loginError && (
-              <div className="font-mono" style={{ color: '#FCA5A5', fontSize: '0.78rem', textAlign: 'center' }}>
-                {loginError}
-              </div>
-            )}
-
-            {/* Quick Select from Registered Teams */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-              <div className="font-mono" style={{ fontSize: '0.7rem', color: '#94A3B8', letterSpacing: '0.1em' }}>
-                REGISTERED TEAMS ({users.length})
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: '0.75rem' }}>
-                {users.map((u) => (
-                  <button
-                    key={u.id}
-                    type="button"
-                    onClick={() => handleSelectTeam(u)}
-                    style={{
-                      padding: '0.95rem 1rem',
-                      background: 'rgba(12, 24, 52, 0.85)',
-                      border: '1px solid rgba(56, 189, 248, 0.35)',
-                      borderRadius: '10px',
-                      textAlign: 'left',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <div className="font-mono" style={{ fontSize: '0.65rem', color: '#FACC15', fontWeight: 700 }}>{u.teamCode}</div>
-                    <div className="font-display" style={{ fontSize: '1rem', color: '#FFFFFF', fontWeight: 700 }}>{u.teamName}</div>
-                    <div style={{ fontSize: '0.76rem', color: '#94A3B8' }}>Lead: {u.leadName}</div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        ) : !activeTeam.accessEnabled ? (
+        {!activeTeam ? null : !activeTeam.accessEnabled ? (
           <div style={{ maxWidth: '580px', marginInline: 'auto', padding: '2rem', background: 'rgba(127, 29, 29, 0.35)', border: '1px solid #EF4444', borderRadius: '12px', textAlign: 'center' }}>
             <Lock size={32} color="#FCA5A5" style={{ marginInline: 'auto', marginBottom: '0.75rem' }} />
             <h2 className="font-display" style={{ color: '#FFFFFF', fontSize: '1.25rem' }}>TEAM ACCESS DISABLED</h2>
@@ -791,12 +714,17 @@ export const TeamPage: React.FC<TeamPageProps> = ({ onOpenHome }) => {
                   )}
                 </div>
 
-                {!allowProblemSelection && (
+                {!isTeamLead ? (
+                  <div className="font-mono" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.85rem 1rem', background: 'rgba(56,189,248,0.12)', border: '1px solid rgba(56,189,248,0.4)', borderRadius: '8px', color: '#BAE6FD', fontSize: '0.78rem' }}>
+                    <Eye size={15} />
+                    <span>View Only Mode — Only the Team Lead email ({activeTeam.email}) can select or submit a Problem Statement.</span>
+                  </div>
+                ) : !allowProblemSelection ? (
                   <div className="font-mono" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.85rem 1rem', background: 'rgba(239,68,68,0.14)', border: '1px solid rgba(239,68,68,0.45)', borderRadius: '8px', color: '#FCA5A5', fontSize: '0.78rem' }}>
                     <Lock size={15} />
                     <span>Problem Statement selection is currently DISABLED by Admin. You can view the statements, but cannot select one.</span>
                   </div>
-                )}
+                ) : null}
 
                 {visiblePdfs.length > 0 && (
                   <div style={{ padding: '1.15rem', background: 'rgba(12, 24, 52, 0.9)', border: '1px solid rgba(250, 204, 21, 0.45)', borderRadius: '12px', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -804,8 +732,8 @@ export const TeamPage: React.FC<TeamPageProps> = ({ onOpenHome }) => {
                       <FileText size={17} />
                       <span>PROBLEM STATEMENTS PDFs ({visiblePdfs.length})</span>
                     </div>
-                    {visiblePdfs.map((pdf) => {
-                      const isOpen = openPdfId === pdf.id;
+                    {visiblePdfs.map((pdf, idx) => {
+                      const isOpen = openPdfId === null ? idx === 0 : openPdfId === pdf.id;
                       return (
                         <div key={pdf.id} style={{ padding: '0.85rem', background: 'rgba(8, 16, 36, 0.85)', borderRadius: '8px', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
@@ -847,56 +775,58 @@ export const TeamPage: React.FC<TeamPageProps> = ({ onOpenHome }) => {
                         <div className="font-mono" style={{ marginTop: 'auto', paddingTop: '0.55rem', borderTop: '1px solid rgba(148,163,184,0.2)', fontSize: '0.7rem', color: '#FACC15' }}>
                           DELIVERABLES: <span style={{ color: '#E2E8F0' }}>{ps.deliverables}</span>
                         </div>
-                        <button
-                          type="button"
-                          disabled={!allowProblemSelection}
-                          onClick={() => {
-                            if (!allowProblemSelection) return;
-                            soundEngine.playReactorActivation();
-                            updateStore((prev) => ({
-                              ...prev,
-                              users: prev.users.map((u) =>
-                                u.id === activeTeam.id
-                                  ? { ...u, selectedProblemId: ps.id, selectedProblemCode: ps.code }
-                                  : u
-                              ),
-                            }));
-                          }}
-                          className="font-mono"
-                          style={{
-                            marginTop: '0.45rem',
-                            padding: '0.55rem 0.85rem',
-                            borderRadius: '8px',
-                            background: !allowProblemSelection
-                              ? 'rgba(100, 116, 139, 0.25)'
-                              : isSelected
-                              ? '#4ADE80'
-                              : '#38BDF8',
-                            color: !allowProblemSelection ? '#94A3B8' : '#05070B',
-                            border: 'none',
-                            fontSize: '0.72rem',
-                            fontWeight: 800,
-                            cursor: !allowProblemSelection ? 'not-allowed' : 'pointer',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '0.4rem',
-                          }}
-                        >
-                          {!allowProblemSelection ? (
-                            <>
-                              <Lock size={13} />
-                              <span>SELECTION DISABLED</span>
-                            </>
-                          ) : isSelected ? (
-                            <>
-                              <CheckCircle2 size={14} />
-                              <span>SELECTED BY YOUR TEAM</span>
-                            </>
-                          ) : (
-                            <span>SELECT PROBLEM STATEMENT</span>
-                          )}
-                        </button>
+                        {isTeamLead && (
+                          <button
+                            type="button"
+                            disabled={!allowProblemSelection}
+                            onClick={() => {
+                              if (!allowProblemSelection) return;
+                              soundEngine.playReactorActivation();
+                              updateStore((prev) => ({
+                                ...prev,
+                                users: prev.users.map((u) =>
+                                  u.id === activeTeam.id
+                                    ? { ...u, selectedProblemId: ps.id, selectedProblemCode: ps.code }
+                                    : u
+                                ),
+                              }));
+                            }}
+                            className="font-mono"
+                            style={{
+                              marginTop: '0.45rem',
+                              padding: '0.55rem 0.85rem',
+                              borderRadius: '8px',
+                              background: !allowProblemSelection
+                                ? 'rgba(100, 116, 139, 0.25)'
+                                : isSelected
+                                ? '#4ADE80'
+                                : '#38BDF8',
+                              color: !allowProblemSelection ? '#94A3B8' : '#05070B',
+                              border: 'none',
+                              fontSize: '0.72rem',
+                              fontWeight: 800,
+                              cursor: !allowProblemSelection ? 'not-allowed' : 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              gap: '0.4rem',
+                            }}
+                          >
+                            {!allowProblemSelection ? (
+                              <>
+                                <Lock size={13} />
+                                <span>SELECTION DISABLED</span>
+                              </>
+                            ) : isSelected ? (
+                              <>
+                                <CheckCircle2 size={14} />
+                                <span>SELECTED BY YOUR TEAM</span>
+                              </>
+                            ) : (
+                              <span>SELECT PROBLEM STATEMENT</span>
+                            )}
+                          </button>
+                        )}
                       </div>
                     );
                   })}
@@ -904,8 +834,18 @@ export const TeamPage: React.FC<TeamPageProps> = ({ onOpenHome }) => {
               </div>
             )}
 
-            {/* TAB 4: SUBMISSION PORTAL (ONLY ACCESSIBLE WHEN ADMIN TOGGLES SETTINGS ON) */}
-            {activeTab === 'submissions' && (
+            {/* TAB 4: SUBMISSION PORTAL (TEAM LEAD ONLY + ADMIN TOGGLES) */}
+            {activeTab === 'submissions' && !isTeamLead && (
+              <div style={{ padding: '2rem', background: 'rgba(127, 29, 29, 0.3)', border: '1px solid #EF4444', borderRadius: '12px', textAlign: 'center' }}>
+                <Lock size={30} color="#FCA5A5" style={{ marginInline: 'auto', marginBottom: '0.65rem' }} />
+                <h2 className="font-display" style={{ color: '#FFFFFF', fontSize: '1.2rem' }}>TEAM LEAD ACCESS ONLY</h2>
+                <p style={{ color: '#FECACA', fontSize: '0.88rem', marginTop: '0.35rem' }}>
+                  Only the Team Lead email (<strong>{activeTeam.email}</strong>) can access PPT and Prototype submissions.
+                </p>
+              </div>
+            )}
+
+            {activeTab === 'submissions' && isTeamLead && (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.25rem' }}>
                 {/* PPT SECTION */}
                 <div style={{ padding: '1.25rem', background: 'rgba(12, 24, 52, 0.9)', border: `1px solid ${submissionControls.allowPptSubmission ? 'rgba(74, 222, 128, 0.5)' : 'rgba(239, 68, 68, 0.45)'}`, borderRadius: '12px', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
