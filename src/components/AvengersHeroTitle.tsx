@@ -108,12 +108,19 @@ export const AvengersHeroTitle: React.FC = () => {
             <stop offset="100%" stopColor="#F8FAFC" />
           </linearGradient>
 
-          {/* Metallic Crimson-Red for Captain America Shield Rings */}
+          {/* Metallic Crimson-Red for Captain America Shield Rings & Avengers 'A' */}
           <linearGradient id="aouShieldRed" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#FF6B6B" />
             <stop offset="25%" stopColor="#EF4444" />
             <stop offset="55%" stopColor="#B91C1C" />
             <stop offset="100%" stopColor="#991B1B" />
+          </linearGradient>
+
+          <linearGradient id="aouRedStroke" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#FFFFFF" />
+            <stop offset="35%" stopColor="#FCA5A5" />
+            <stop offset="70%" stopColor="#EF4444" />
+            <stop offset="100%" stopColor="#FEE2E2" />
           </linearGradient>
 
           {/* Metallic Silver Fill (Shield silver ring & HACKATHON 2K26) */}
@@ -229,11 +236,11 @@ export const AvengersHeroTitle: React.FC = () => {
             />
           </g>
 
-          {/* Giant Avengers 'A' with Arrow Crossbar */}
+          {/* Giant Avengers 'A' with Arrow Crossbar (Red) */}
           <path
             d={AVENGERS_A_PATH}
-            fill="url(#aouChromeFill)"
-            stroke="url(#aouChromeStroke)"
+            fill="url(#aouShieldRed)"
+            stroke="url(#aouRedStroke)"
             strokeWidth="3.5"
             strokeLinejoin="round"
             fillRule="evenodd"

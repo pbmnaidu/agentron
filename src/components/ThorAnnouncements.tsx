@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView } from 'framer-motion';
 import { Bell, ChevronRight, Lock, RotateCcw, Sparkles, UserPlus, Zap } from 'lucide-react';
 import { EVENT_CONFIG } from '../data/eventConfig';
+import { useAgentronStore } from '../data/adminStore';
 import { soundEngine } from '../utils/soundEngine';
 
 type SequencePhase = 'idle' | 'walking' | 'windup' | 'hit' | 'broken';
@@ -34,7 +35,9 @@ interface ThorAnnouncementsProps {
 }
 
 export const ThorAnnouncements: React.FC<ThorAnnouncementsProps> = ({ onOpenRegister }) => {
-  const announcements = EVENT_CONFIG.announcements;
+  const { announcements: storeAnnouncements } = useAgentronStore();
+  const published = storeAnnouncements.filter((a) => a.published);
+  const announcements = published.length > 0 ? published : EVENT_CONFIG.announcements;
   const [activeIndex, setActiveIndex] = useState(0);
   const [phase, setPhase] = useState<SequencePhase>('idle');
   const [runId, setRunId] = useState(0);

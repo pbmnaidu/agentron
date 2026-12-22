@@ -10,6 +10,8 @@ import { OrganizingClubs } from './sections/OrganizingClubs';
 import { LocationMap } from './sections/LocationMap';
 import { FaqsPage } from './pages/FaqsPage';
 import { RegisterPage } from './pages/RegisterPage';
+import { AdminPage } from './pages/AdminPage';
+import { TeamPage } from './pages/TeamPage';
 import { Footer } from './components/Footer';
 
 const SpaceFlightBackground = lazy(() =>
@@ -26,10 +28,50 @@ const SECTION_ORDER = [
   'location',
 ];
 
+const isAdminRoute = () => {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.location.pathname.startsWith('/admin') ||
+    window.location.hash.startsWith('#/admin') ||
+    new URLSearchParams(window.location.search).get('admin') === '1'
+  );
+};
+
+const isTeamRoute = () => {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.location.pathname.startsWith('/team') ||
+    window.location.hash.startsWith('#/team') ||
+    new URLSearchParams(window.location.search).get('team') === '1'
+  );
+};
+
 export const App: React.FC = () => {
+  const [isAdmin, setIsAdmin] = useState<boolean>(() => isAdminRoute());
+  const [isTeam, setIsTeam] = useState<boolean>(() => isTeamRoute());
   const [activeView, setActiveView] = useState<AppView>('home');
   const [activeSection, setActiveSection] = useState<string>('home');
   const [pendingSection, setPendingSection] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setIsAdmin(isAdminRoute());
+      setIsTeam(isTeamRoute());
+    };
+    window.addEventListener('popstate', onPopState);
+    window.addEventListener('hashchange', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      window.removeEventListener('hashchange', onPopState);
+    };
+  }, []);
+
+  const handleOpenStudentPortal = useCallback(() => {
+    window.history.pushState({}, '', '/');
+    setIsAdmin(false);
+    setIsTeam(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   const handleNavigateHome = useCallback(
     (sectionId = 'home') => {
@@ -122,6 +164,30 @@ export const App: React.FC = () => {
   }, [activeView, pendingSection]);
 
   const activeIndex = Math.max(0, SECTION_ORDER.indexOf(activeSection)) + 1;
+
+  if (isAdmin) {
+    return (
+      <>
+        <CustomCursor />
+        <Suspense fallback={null}>
+          <SpaceFlightBackground />
+        </Suspense>
+        <AdminPage onOpenStudentPortal={handleOpenStudentPortal} />
+      </>
+    );
+  }
+
+  if (isTeam) {
+    return (
+      <>
+        <CustomCursor />
+        <Suspense fallback={null}>
+          <SpaceFlightBackground />
+        </Suspense>
+        <TeamPage onOpenHome={handleOpenStudentPortal} />
+      </>
+    );
+  }
 
   return (
     <>
