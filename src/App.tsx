@@ -8,6 +8,7 @@ import { About } from './sections/About';
 import { Sponsors } from './sections/Sponsors';
 import { OrganizingClubs } from './sections/OrganizingClubs';
 import { LocationMap } from './sections/LocationMap';
+import { TimelinePage } from './pages/TimelinePage';
 import { FaqsPage } from './pages/FaqsPage';
 import { RegisterPage } from './pages/RegisterPage';
 import { AdminPage } from './pages/AdminPage';
@@ -102,6 +103,12 @@ export const App: React.FC = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
+  const handleOpenTimeline = useCallback(() => {
+    setActiveView('timeline');
+    setPendingSection(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   useEffect(() => {
     if (activeView !== 'home') return;
 
@@ -163,8 +170,6 @@ export const App: React.FC = () => {
     };
   }, [activeView, pendingSection]);
 
-  const activeIndex = Math.max(0, SECTION_ORDER.indexOf(activeSection)) + 1;
-
   if (isAdmin) {
     return (
       <>
@@ -188,7 +193,6 @@ export const App: React.FC = () => {
       </>
     );
   }
-
   return (
     <>
       <CustomCursor />
@@ -196,76 +200,20 @@ export const App: React.FC = () => {
         <SpaceFlightBackground />
       </Suspense>
 
-      {/* Right-Edge Desktop Vertical Progress Rail (Home view only) */}
-      {activeView === 'home' && (
-        <aside
-          className="desktop-only-rail"
-          aria-label="Section Progress Indicator"
-          style={{
-            position: 'fixed',
-            right: '1rem',
-            top: '50%',
-            transform: 'translateY(-50%)',
-            zIndex: 55,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '0.55rem',
-            padding: '0.7rem 0.45rem',
-            background: 'rgba(13, 27, 56, 0.86)',
-            border: '1px solid rgba(125, 211, 252, 0.32)',
-            boxShadow: '0 8px 24px rgba(6, 12, 28, 0.45)',
-            backdropFilter: 'blur(10px)',
-          }}
-        >
-          {SECTION_ORDER.map((id) => {
-            const active = activeSection === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' })}
-                title={id.toUpperCase()}
-                aria-label={`Jump to ${id}`}
-                style={{
-                  width: active ? '10px' : '6px',
-                  height: active ? '10px' : '6px',
-                  borderRadius: '50%',
-                  border: 'none',
-                  background: active ? '#7DD3FC' : 'rgba(226, 232, 240, 0.35)',
-                  boxShadow: active ? '0 0 10px rgba(125, 211, 252, 0.85)' : 'none',
-                  transition: 'all 0.2s ease',
-                }}
-              />
-            );
-          })}
-          <div
-            className="font-mono"
-            style={{
-              marginTop: '0.35rem',
-              fontSize: '0.62rem',
-              fontWeight: 700,
-              color: '#F8FAFC',
-              writingMode: 'vertical-rl',
-              letterSpacing: '0.12em',
-            }}
-          >
-            {String(activeIndex).padStart(2, '0')} / {String(SECTION_ORDER.length).padStart(2, '0')}
-          </div>
-        </aside>
-      )}
-
       <Navbar
         activeView={activeView}
         activeSection={activeSection}
         onNavigateHome={handleNavigateHome}
         onOpenRegister={handleOpenRegister}
         onOpenFaqs={handleOpenFaqs}
+        onOpenTimeline={handleOpenTimeline}
       />
 
       <main style={{ position: 'relative', zIndex: 1 }}>
         {activeView === 'register' ? (
           <RegisterPage onBackHome={() => handleNavigateHome('home')} />
+        ) : activeView === 'timeline' ? (
+          <TimelinePage onBackHome={() => handleNavigateHome('home')} />
         ) : activeView === 'faqs' ? (
           <FaqsPage
             onBackHome={() => handleNavigateHome('home')}

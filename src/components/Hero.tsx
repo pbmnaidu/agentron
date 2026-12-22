@@ -123,7 +123,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenRegister }) => {
                     letterSpacing: '0.08em',
                   }}
                 >
-                  24-HR AGENTIC AI SPRINT • STARTS DEC 29, 09:00 IST
+                  24-HR AGENTIC AI SPRINT • STARTS DEC 29, 10:00 IST
                 </motion.div>
               )}
             </div>

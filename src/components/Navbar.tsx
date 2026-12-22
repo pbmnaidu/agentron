@@ -4,7 +4,7 @@ import { Plus, UserPlus } from 'lucide-react';
 import { AgentronLogo } from './AgentronLogo';
 import { soundEngine } from '../utils/soundEngine';
 
-export type AppView = 'home' | 'register' | 'faqs';
+export type AppView = 'home' | 'register' | 'faqs' | 'timeline';
 
 interface NavbarProps {
   activeView: AppView;
@@ -12,15 +12,13 @@ interface NavbarProps {
   onNavigateHome: (sectionId?: string) => void;
   onOpenRegister: () => void;
   onOpenFaqs: () => void;
+  onOpenTimeline: () => void;
 }
 
 const HOME_NAV_ITEMS = [
   { id: 'home', label: 'HOME', num: '01' },
-  { id: 'about', label: 'DETAILS', num: '02' },
-  { id: 'sponsors', label: 'SPONSORS', num: '03' },
-  { id: 'organizing-clubs', label: 'CLUBS', num: '04' },
-  { id: 'location', label: 'LOCATION', num: '05' },
-  { id: 'faqs', label: 'FAQS', num: '06' },
+  { id: 'timeline', label: 'TIMELINE', num: '02' },
+  { id: 'faqs', label: 'FAQS', num: '03' },
 ];
 
 const MENU_PANEL_ID = 'agentron-slide-menu';
@@ -31,6 +29,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onNavigateHome,
   onOpenRegister,
   onOpenFaqs,
+  onOpenTimeline,
 }) => {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -314,6 +313,10 @@ export const Navbar: React.FC<NavbarProps> = ({
       onOpenFaqs();
       return;
     }
+    if (id === 'timeline') {
+      onOpenTimeline();
+      return;
+    }
     onNavigateHome(id);
   };
 
@@ -352,22 +355,31 @@ export const Navbar: React.FC<NavbarProps> = ({
             gap: '1rem',
           }}
         >
-          {/* Left Corner: Brand Mark */}
-          <a
-            href="#home"
-            onClick={(e) => {
-              e.preventDefault();
-              handleHomeNavClick('home');
-            }}
-            aria-label="AGENTRON Home"
-            style={{
-              flexShrink: 0,
-              opacity: menuOpen ? 0.65 : 1,
-              transition: 'opacity 0.25s ease',
-            }}
-          >
-            <AgentronLogo size="sm" />
-          </a>
+          {/* Left Corner: Brand Mark (hidden at top of transparent home hero, appears with scrolled navbar or on other pages) */}
+          {(() => {
+            const showBrandLogo = scrolled || activeView !== 'home' || activeSection !== 'home';
+            return (
+              <a
+                href="#home"
+                onClick={(e) => {
+                  e.preventDefault();
+                  handleHomeNavClick('home');
+                }}
+                aria-label="AGENTRON Home"
+                aria-hidden={!showBrandLogo}
+                tabIndex={showBrandLogo ? 0 : -1}
+                style={{
+                  flexShrink: 0,
+                  opacity: showBrandLogo ? (menuOpen ? 0.65 : 1) : 0,
+                  transform: showBrandLogo ? 'translateY(0)' : 'translateY(-6px)',
+                  pointerEvents: showBrandLogo ? 'auto' : 'none',
+                  transition: 'opacity 0.25s ease, transform 0.25s ease',
+                }}
+              >
+                <AgentronLogo size="sm" />
+              </a>
+            );
+          })()}
 
           {/* Right Corner: Red Register Pill + Dark Navy Menu + Pill */}
           <div
@@ -559,7 +571,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                   const isActive =
                     item.id === 'faqs'
                       ? activeView === 'faqs'
-                      : activeView === 'home' && activeSection === item.id;
+                      : item.id === 'timeline'
+                      ? activeView === 'timeline'
+                      : activeView === 'home';
                   return (
                     <li
                       key={item.id}
@@ -664,23 +678,23 @@ export const Navbar: React.FC<NavbarProps> = ({
         }
         .agentron-menu-label {
           font-family: 'Bangers', 'Russo One', system-ui, sans-serif;
-          font-size: clamp(2.35rem, 4.2vw, 3.85rem);
-          line-height: 1.03;
-          letter-spacing: 0.055em;
+          font-size: clamp(1.9rem, 3.1vw, 2.85rem);
+          line-height: 1.05;
+          letter-spacing: 0.05em;
           text-transform: uppercase;
           display: inline-block;
           padding-right: 0.12em;
           transform: skewX(-6deg);
-          text-shadow: 4px 4px 0 #020617;
+          text-shadow: 3px 3px 0 #020617;
         }
         .agentron-menu-num {
           font-family: 'JetBrains Mono', monospace;
-          font-size: 0.92rem;
+          font-size: 0.76rem;
           font-weight: 800;
           line-height: 1;
           letter-spacing: 0.06em;
           color: #FFDD00;
-          margin-top: 0.25rem;
+          margin-top: 0.2rem;
           flex-shrink: 0;
           text-shadow: 2px 2px 0 #020617;
         }
@@ -703,8 +717,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           box-shadow: 4px 4px 0 #020617;
           color: #FFFFFF;
           font-family: 'Bangers', 'Orbitron', system-ui, sans-serif;
-          font-size: 1.35rem;
-          letter-spacing: 0.08em;
+          font-size: 1.12rem;
+          letter-spacing: 0.07em;
           text-transform: uppercase;
           cursor: pointer;
           transition: transform 0.18s ease, background 0.18s ease;

@@ -15,7 +15,7 @@ const FAQ_ITEMS: FaqItem[] = [
     id: 'when-where',
     question: 'When and where is Agentron?',
     answer:
-      'AGENTRON 2K26 takes place on December 29–30, 2026 at Vignan’s Institute of Information Technology (VIIT), Duvvada, Visakhapatnam. Check-in opens at 08:00 IST on Dec 29 and hacking kicks off at 09:00 IST.',
+      'AGENTRON 2K26 takes place on December 29–30, 2026 at Vignan’s Institute of Information Technology (VIIT), Duvvada, Visakhapatnam. Check-in opens at 09:00 IST on Dec 29 and hacking kicks off at 10:00 IST.',
   },
   {
     id: 'team-size',
